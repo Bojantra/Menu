@@ -1,0 +1,33 @@
+{
+  "name": "Demo Restaurant",
+  "items": [
+    {
+      "name": "Бургер",
+      "category": "Бургери",
+      "price": 250,
+      "description": "Телешко месо, кашкавал и домашен сос",
+      "available": true
+    },
+    {
+      "name": "Пица Маргарита",
+      "category": "Пици",
+      "price": 350,
+      "description": "Доматен сос и моцарела",
+      "available": true
+    },
+    {
+      "name": "Помфрит",
+      "category": "Додатоци",
+      "price": 120,
+      "description": "Крцкав помфрит",
+      "available": true
+    },
+    {
+      "name": "Coca-Cola",
+      "category": "Пијалаци",
+      "price": 90,
+      "description": "330 ml",
+      "available": true
+    }
+  ]
+}
