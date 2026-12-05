@@ -1,0 +1,151 @@
+ <!DOCTYPE html>
+<html lang="mk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MenuLink</title>
+<style>
+body{margin:0;background:#f5f2eb;color:#242b24;font:16px system-ui}
+main{max-width:680px;margin:auto;padding:24px}
+header{background:#183c30;color:white;padding:28px;border-radius:22px}
+h1{font-size:38px;margin:8px 0}
+article{background:white;border-radius:16px;padding:18px;margin:12px 0}
+input,button{font:inherit;padding:10px;border:1px solid #ccc;border-radius:9px;box-sizing:border-box}
+button{background:#183c30;color:white;cursor:pointer}
+label{display:block;margin:8px 0}
+input:not([type=checkbox]){width:100%}
+.price{float:right;font-weight:bold}
+small{opacity:.7}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}
+</style>
+</head>
+<body>
+<main>
+<header>
+<small>MENULINK · ДИГИТАЛНО МЕНИ</small>
+<h1 id="name">Мени</h1>
+<div id="subtitle"></div>
+</header>
+<nav id="nav"></nav>
+<section id="items"></section>
+<p id="status" role="status"></p>
+</main>
+<script type="module">
+const slug = new URLSearchParams(location.search).get('restaurant') || 'demo';
+const token = location.hash.slice(1);
+const $ = id => document.getElementById(id);
+let menu, filter = '';
+const api = '/api/menu/' + encodeURIComponent(slug);
+
+function el(tag,text,parent){
+  let e=document.createElement(tag);
+  e.textContent=text;
+  parent.append(e);
+  return e;
+}
+
+function btn(text,parent,fn){
+  let e=el('button',text,parent);
+  e.onclick=fn;
+  return e;
+}
+
+function field(parent,label,obj,key,type='text'){
+  let l=el('label',label,parent);
+  let i=document.createElement('input');
+  i.type=type;
+  if(type==='checkbox') i.checked=obj[key];
+  else i.value=obj[key]??'';
+  i.oninput=()=>obj[key]=type==='checkbox'
+    ?i.checked:type==='number'
+    ?Number(i.value):i.value;
+  l.append(i);
+}
+
+function render(){
+  $('name').textContent=menu.name;
+  $('subtitle').textContent=token
+    ?'Уредување на мени'
+    :'Свежо подготвено · Добар апетит!';
+  $('nav').replaceChildren();
+  $('items').replaceChildren();
+
+  if(token){
+    field($('items'),'Име на ресторан',menu,'name');
+
+    btn('+ Додај производ',$('nav'),()=>{
+      menu.items.push({
+        name:'Нов производ',
+        category:'Храна',
+        price:0,
+        description:'',
+        available:true
+      });
+      render();
+    });
+
+    btn('Зачувај',$('nav'),async()=>{
+      try{
+        let r=await fetch(api,{
+          method:'PUT',
+          headers:{
+            'Content-Type':'application/json',
+            Authorization:'Bearer '+token
+          },
+          body:JSON.stringify(menu)
+        });
+        if(!r.ok) throw Error('HTTP '+r.status);
+        $('status').textContent='Зачувано!';
+      }catch(e){
+        $('status').textContent='Не е зачувано: '+e.message;
+      }
+    });
+
+    menu.items.forEach((item,index)=>{
+      let a=el('article','',$('items'));
+      for(let [l,k,t] of [
+        ['Име','name'],
+        ['Категорија','category'],
+        ['Цена (ден.)','price','number'],
+        ['Опис','description'],
+        ['Достапно','available','checkbox']
+      ]) field(a,l,item,k,t);
+
+      btn('Избриши',a,()=>{
+        menu.items.splice(index,1);
+        render();
+      });
+    });
+
+  }else{
+    for(let c of ['',...new Set(menu.items.map(i=>i.category))]){
+      btn(c||'Сите',$('nav'),()=>{
+        filter=c;
+        render();
+      });
+    }
+
+    for(let i of menu.items.filter(i=>!filter||i.category===filter)){
+      let a=el('article','',$('items'));
+      el('span',i.price+' ден.',a).className='price';
+      el('strong',i.name,a);
+      el('p',i.description,a);
+      if(!i.available)
+        el('small','Моментално недостапно',a);
+    }
+  }
+}
+
+try{
+  let r=await fetch(api,{
+    headers:token?{Authorization:'Bearer '+token}:{}
+  });
+  if(!r.ok) throw Error('HTTP '+r.status);
+  menu=await r.json();
+  render();
+}catch(e){
+  $('status').textContent='Менито не може да се отвори: '+e.message;
+}
+</script>
+</body>
+</html>
